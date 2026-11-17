@@ -11,7 +11,10 @@
 @php
     $hasSidebar = view()->hasSection('sidebar');
     // Espaces de gestion sombres par défaut (cookie « theme » = « light » pour le clair).
-    $themeDark = request()->routeIs('organizer.*', 'admin.*', 'treasurer.*') && request()->cookie('theme') !== 'light';
+    // $forceDark : posé par une vue d'erreur (404) qui doit rester sombre et
+    // lisible quelle que soit l'URL ratée — le cookie « light » ne s'y applique pas.
+    $themeDark = (request()->routeIs('organizer.*', 'admin.*', 'treasurer.*') && request()->cookie('theme') !== 'light')
+        || ! empty($forceDark);
     // Bandeau flash déjà affiché en haut : le contenu se compacte pour ne pas cumuler les paddings.
     $hasFlash = $errors->any() || session('success') || session('error') || session('status');
 @endphp

@@ -78,6 +78,7 @@ class EventReviewFormTest extends TestCase
             ->post(route('events.reviews.store', $event), [
                 'rating' => 4,
                 'author_name' => 'Nom usurpé',
+                'comment' => 'Très belle soirée, je recommande.',
             ])
             ->assertSessionHas('review_success');
 
@@ -86,11 +87,11 @@ class EventReviewFormTest extends TestCase
             'user_id' => $user->id,
             'author_name' => 'Aminata Fall',
             'rating' => 4,
-            'comment' => null,
+            'comment' => 'Très belle soirée, je recommande.',
         ]);
     }
 
-    public function test_rating_and_name_are_required_and_validated(): void
+    public function test_rating_name_and_comment_are_required_and_validated(): void
     {
         $event = $this->event();
 
@@ -99,12 +100,13 @@ class EventReviewFormTest extends TestCase
                 'rating' => 0,
                 'author_name' => '',
             ])
-            ->assertSessionHasErrors(['rating', 'author_name']);
+            ->assertSessionHasErrors(['rating', 'author_name', 'comment']);
 
         $this->withHeader('referer', route('events.show', $event))
             ->post(route('events.reviews.store', $event), [
                 'rating' => 6,
                 'author_name' => 'Fatou Ndiaye',
+                'comment' => 'Super soirée !',
             ])
             ->assertSessionHasErrors('rating');
 

@@ -618,3 +618,35 @@
     border-color: rgba(255, 255, 255, 0.22);
     color: #f1f5f9;
 }
+
+/*
+ * ===========================================================================
+ *  Notation par étoiles (avis événement — events/partials/review-form)
+ *  ---------------------------------------------------------------------------
+ *  La note N doit allumer les étoiles 1..N (remplissage progressif). Le
+ *  mécanisme « peer » repose sur le sibling suivant (~) : l'étoile cochée N
+ *  allumait les libellés N..5 — d'où « toutes allumées » au clic sur 1 et
+ *  « une seule étoile » au clic sur 5.
+ *
+ *  On cible donc le conteneur .stars-pick avec :has() (le conteneur voit le
+ *  radio cochée) et on allume les nth-of-type(-n+N) premiers libellés.
+ *  Règles HORS couche : elles doivent primer sur les utilitaires text-* des
+ *  libellés (y compris au survol, sans effet notable — l'étoile est déjà
+ *  en ambre).
+ * ===========================================================================
+ */
+.stars-pick:has(input[value="1"]:checked) label:nth-of-type(-n+1),
+.stars-pick:has(input[value="2"]:checked) label:nth-of-type(-n+2),
+.stars-pick:has(input[value="3"]:checked) label:nth-of-type(-n+3),
+.stars-pick:has(input[value="4"]:checked) label:nth-of-type(-n+4),
+.stars-pick:has(input[value="5"]:checked) label:nth-of-type(-n+5) {
+    color: #fbbf24;
+}
+
+.stars-pick:has(input[value="1"]:checked) label:nth-of-type(-n+1) svg,
+.stars-pick:has(input[value="2"]:checked) label:nth-of-type(-n+2) svg,
+.stars-pick:has(input[value="3"]:checked) label:nth-of-type(-n+3) svg,
+.stars-pick:has(input[value="4"]:checked) label:nth-of-type(-n+4) svg,
+.stars-pick:has(input[value="5"]:checked) label:nth-of-type(-n+5) svg {
+    fill: currentColor;
+}

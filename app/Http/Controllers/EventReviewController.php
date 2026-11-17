@@ -18,10 +18,11 @@ class EventReviewController extends Controller
         $data = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'author_name' => ['required', 'string', 'max:60'],
-            'comment' => ['nullable', 'string', 'max:2000'],
+            'comment' => ['required', 'string', 'max:2000'],
         ], [
             'rating.min' => 'La note doit être comprise entre 1 et 5.',
             'rating.max' => 'La note doit être comprise entre 1 et 5.',
+            'comment.required' => 'Votre commentaire est obligatoire.',
         ], [
             'rating' => 'note',
             'author_name' => 'nom',
@@ -33,7 +34,7 @@ class EventReviewController extends Controller
             'user_id' => $request->user()?->id,
             'author_name' => $request->user()?->full_name ?: $data['author_name'],
             'rating' => $data['rating'],
-            'comment' => $data['comment'] ?? null,
+            'comment' => $data['comment'],
         ]);
 
         return back()->with('review_success', 'Merci pour votre avis ! Il est publié.');

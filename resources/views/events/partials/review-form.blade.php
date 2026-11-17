@@ -14,12 +14,15 @@
         <legend class="text-xs font-semibold uppercase tracking-wide text-white/50">
             Votre note <span class="text-orange-400">*</span>
         </legend>
-        <div class="mt-2 flex items-center gap-1.5">
+        {{-- stars-pick : point d'ancrage du CSS de remplissage (app.css).
+             Le peer ~ ne convient pas : il allume les étoiles N..5 au lieu
+             de 1..N (1 étoile cliquée → toutes allumées, 5 → une seule). --}}
+        <div class="stars-pick mt-2 flex items-center gap-1.5">
             @for ($i = 1; $i <= 5; $i++)
                 <input type="radio" id="{{ $reviewId }}-star-{{ $i }}" name="rating" value="{{ $i }}"
                        class="peer sr-only" @checked((int) old('rating') === $i)>
                 <label for="{{ $reviewId }}-star-{{ $i }}"
-                       class="cursor-pointer rounded p-0.5 text-white/30 transition hover:text-amber-300 peer-checked:text-amber-400 peer-checked:[&_svg]:fill-current peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400"
+                       class="cursor-pointer rounded p-0.5 text-white/30 transition hover:text-amber-300 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400"
                        aria-label="{{ $i }} sur 5">
                     @icon('star', 'w-7 h-7')
                 </label>
@@ -49,9 +52,9 @@
 
     <div class="mt-4">
         <label for="{{ $reviewId }}-comment" class="text-xs font-semibold uppercase tracking-wide text-white/50">
-            Votre commentaire <span class="font-normal normal-case tracking-normal text-white/40">(optionnel)</span>
+            Votre commentaire <span class="text-orange-400">*</span>
         </label>
-        <textarea id="{{ $reviewId }}-comment" name="comment" rows="3" maxlength="2000"
+        <textarea id="{{ $reviewId }}-comment" name="comment" rows="3" maxlength="2000" required
                   placeholder="Partagez votre expérience…"
                   class="mt-2 w-full resize-y rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-orange-400 focus:ring-1 focus:ring-orange-400 @error('comment') border-rose-500 @enderror">{{ old('comment') }}</textarea>
         @error('comment')<p class="mt-1.5 text-xs text-rose-400">{{ $message }}</p>@enderror
