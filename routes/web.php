@@ -48,6 +48,7 @@ Route::post('/evenements/{event}/avis', [EventReviewController::class, 'store'])
     ->middleware('throttle:5,1');
 Route::get('/favoris', [FavorisController::class, 'index'])->name('favoris.index');
 Route::view('/devenir-partenaire', 'partners.become')->name('partners.become');
+Route::view('/confidentialite', 'legal.privacy')->name('legal.privacy');
 Route::post('/devenir-partenaire', [PartnerController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('partners.store');
