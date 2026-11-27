@@ -1,0 +1,11 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.billeteriexpress.app",
+      "sha256_cert_fingerprints":
+        ["EF:4A:EA:05:F5:1D:51:4C:77:A3:45:A9:E6:0C:CE:FA:E9:B0:63:D2:3D:44:02:42:72:D4:9B:81:7A:B0:36:6A"]
+    }
+  }
+]
