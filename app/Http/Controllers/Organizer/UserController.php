@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
@@ -19,7 +20,7 @@ class UserController extends Controller
         $users = User::query()
             ->with('organizer')
             ->when(! $user->isAdmin(), fn ($q) => $q->where('organizer_id', $user->id))
-            ->when($user->isOrganizer(), fn ($q) => $q->whereIn('role', [User::ROLE_AGENT, User::ROLE_USER, User::ROLE_TREASURER]))
+            ->when($user->isOrganizer(), fn ($q) => $q->whereIn('role', [User::ROLE_AGENT, User::ROLE_USER, User::ROLE_POS_MANAGER, User::ROLE_TREASURER]))
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->string('role')->value()))
             ->when($request->filled('q'), fn ($q) => $q->search($request->string('q')->trim()->value()))
             ->orderBy('last_name')
@@ -37,10 +38,13 @@ class UserController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'account_type' => ['required', 'in:point_of_sale,treasurer'],
+            'account_type' => ['required', 'in:point_of_sale,treasurer,pos_manager'],
             'first_name' => ['required', 'string', 'max:60'],
             'last_name' => ['required', 'string', 'max:60'],
-            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[\pL\pN _-]+$/u', 'unique:users,username'],
+            // Non saisi dans le formulaire : un nom d'utilisateur unique est
+            // généré automatiquement (colonne NOT NULL UNIQUE). La connexion
+            // se fait par e-mail, jamais par ce nom.
+            'username' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[\pL\pN _-]+$/u', 'unique:users,username'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -54,20 +58,28 @@ class UserController extends Controller
             'point_of_sale' => 'point de vente',
         ]);
 
-        $isTreasurer = $data['account_type'] === 'treasurer';
+        $role = match ($data['account_type']) {
+            'treasurer' => User::ROLE_TREASURER,
+            'pos_manager' => User::ROLE_POS_MANAGER,
+            default => User::ROLE_USER,
+        };
         unset($data['account_type']);
+
+        $username = $data['username'] ?? null;
+        unset($data['username']);
 
         User::create([
             ...$data,
-            'role' => $isTreasurer ? User::ROLE_TREASURER : User::ROLE_USER,
+            'username' => $username ?: $this->uniqueUsername($data['email']),
+            'role' => $role,
             'organizer_id' => $user->isAdmin() ? ($request->input('organizer_id') ?: $user->id) : $user->id,
         ]);
 
-        if ($isTreasurer) {
-            return back()->with('success', 'Trésorière créée. Communiquez-lui votre code de retrait : elle en aura besoin pour effectuer les retraits.');
-        }
-
-        return back()->with('success', 'Point de vente créé. Vous pouvez maintenant lui attribuer du stock.');
+        return back()->with('success', match ($role) {
+            User::ROLE_TREASURER => 'Trésorière créée. Communiquez-lui votre code de retrait : elle en aura besoin pour effectuer les retraits.',
+            User::ROLE_POS_MANAGER => 'Gérant point de vente créé. Il disposera de son tableau de bord et du lien « Point de vente ».',
+            default => 'Point de vente créé. Vous pouvez maintenant lui attribuer du stock.',
+        });
     }
 
     /** Nomme (ou retire) un utilisateur comme agent. */
@@ -81,6 +93,10 @@ class UserController extends Controller
 
         if ($target->isTreasurer()) {
             return back()->with('error', 'Une trésorière ne peut pas être nommée agent.');
+        }
+
+        if ($target->isPosManager()) {
+            return back()->with('error', 'Un gérant point de vente ne peut pas être nommé agent.');
         }
 
         $isAgent = $target->isAgent();
@@ -127,6 +143,26 @@ class UserController extends Controller
         $target->delete();
 
         return back()->with('success', 'Utilisateur supprimé.');
+    }
+
+    /**
+     * Nom d'utilisateur unique dérivé de l'e-mail (partie avant @), nettoyé
+     * pour respecter la regex du champ, avec un suffixe en cas de collision.
+     */
+    private function uniqueUsername(string $email): string
+    {
+        $base = Str::slug(Str::before($email, '@'), '-');
+        $base = $base !== '' ? $base : 'compte';
+
+        $username = $base;
+        $suffix = 1;
+
+        while (User::where('username', $username)->exists()) {
+            $suffix++;
+            $username = Str::limit($base, 35, '').'-'.$suffix;
+        }
+
+        return $username;
     }
 
     private function authorizeTarget(Request $request, User $target): void

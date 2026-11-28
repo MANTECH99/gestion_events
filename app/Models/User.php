@@ -34,6 +34,8 @@ class User extends Authenticatable
 
     public const ROLE_USER = 'user';
 
+    public const ROLE_POS_MANAGER = 'pos_manager';
+
     public const ROLE_TREASURER = 'treasurer';
 
     public const ROLE_CLIENT = 'client';
@@ -44,6 +46,7 @@ class User extends Authenticatable
         self::ROLE_ORGANIZER => 'Organisateur',
         self::ROLE_AGENT => 'Agent',
         self::ROLE_USER => 'Point de vente',
+        self::ROLE_POS_MANAGER => 'Gérant point de vente',
         self::ROLE_TREASURER => 'Trésorière',
         self::ROLE_CLIENT => 'Client',
     ];
@@ -221,6 +224,12 @@ class User extends Authenticatable
     public function isPointOfSale(): bool
     {
         return $this->role === self::ROLE_USER;
+    }
+
+    /** Un gérant point de vente supervise les points de vente de son organisateur. */
+    public function isPosManager(): bool
+    {
+        return $this->role === self::ROLE_POS_MANAGER;
     }
 
     /** Une trésorière effectue les retraits de son organisateur. */

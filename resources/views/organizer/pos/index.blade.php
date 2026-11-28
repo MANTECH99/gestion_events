@@ -9,9 +9,11 @@
             </p>
         </div>
 
-        <a href="{{ route('organizer.users.index') }}" class="btn-primary btn-sm">
-            @icon('user-plus', 'w-4 h-4') Nouveau point de vente
-        </a>
+        @unless (auth()->user()?->isPosManager())
+            <a href="{{ route('organizer.users.index') }}" class="btn-primary btn-sm">
+                @icon('user-plus', 'w-4 h-4') Nouveau point de vente
+            </a>
+        @endunless
     </div>
 
     @if ($pointsOfSale->isEmpty())
@@ -25,8 +27,12 @@
     @else
         <div class="grid gap-4 lg:grid-cols-2">
             @foreach ($pointsOfSale as $pos)
+                {{-- min-w-0 : la carte est un item de grille ; sans cela elle ne
+                     peut pas se rétrécir sous son contenu minimal (la pastille
+                     « Voir » étirait la carte et faisait défiler la page sur
+                     mobile). --}}
                 <a href="{{ route('organizer.pos.show', $pos) }}"
-                   class="card group p-5 transition hover:border-brand-300 hover:shadow-md">
+                   class="card group min-w-0 p-5 transition hover:border-brand-300 hover:shadow-md">
                     <div class="flex items-start gap-3">
                         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-100 text-sm font-bold text-brand-700">
                             {{ $pos->initials }}
@@ -40,8 +46,10 @@
                                 @endif
                             </p>
                         </div>
-                        <span class="btn-ghost btn-sm shrink-0 opacity-0 transition group-hover:opacity-100">
-                            @icon('eye', 'w-4 h-4')
+                        {{-- Mobile : pastille toujours visible (pas de survol
+                             tactile) ; desktop : révélée au survol de la carte. --}}
+                        <span class="btn-ghost btn-sm shrink-0 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+                            @icon('eye', 'w-4 h-4') Voir
                         </span>
                     </div>
 
@@ -51,7 +59,10 @@
                             <p class="mt-0.5 font-bold text-ink-900">{{ number_format($pos->tickets_sold_sum ?? 0, 0, ',', ' ') }}</p>
                         </div>
                         <div>
-                            <p class="text-xs text-ink-500">Recette encaissée</p>
+                            <p class="text-xs text-ink-500">
+                                <span class="sm:hidden">Recette</span>
+                                <span class="hidden sm:inline">Recette encaissée</span>
+                            </p>
                             <p class="mt-0.5 font-bold text-ink-900">{{ money($pos->revenue_sum ?? 0, false) }} F</p>
                         </div>
                         <div>

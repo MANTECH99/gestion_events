@@ -18,7 +18,7 @@ class PointOfSaleController extends Controller
 
         $pointsOfSale = User::query()
             ->where('role', User::ROLE_USER)
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('organizer_id', $user->id))
+            ->when(! $user->isAdmin(), fn ($q) => $q->where('organizer_id', $user->organizerScopeId()))
             ->withSum('posSales as tickets_sold_sum', 'quantity')
             ->withSum('posSales as revenue_sum', 'total_amount')
             ->withCount('posSales as operations_count')
@@ -34,7 +34,7 @@ class PointOfSaleController extends Controller
 
         abort_unless($pointOfSale->isPointOfSale(), 404);
         abort_unless(
-            $user->isAdmin() || $pointOfSale->organizer_id === $user->id,
+            $user->isAdmin() || (int) $pointOfSale->organizer_id === $user->organizerScopeId(),
             404
         );
 

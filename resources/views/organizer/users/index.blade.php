@@ -4,7 +4,7 @@
     <div class="mb-5">
         <h1 class="text-2xl font-extrabold tracking-tight text-ink-950">Utilisateurs</h1>
         <p class="mt-1 text-sm text-ink-600">
-            Créez vos points de vente et vos trésorières, nommez vos agents de contrôle.
+            Créez vos points de vente, vos gérants et vos trésorières, nommez vos agents de contrôle.
         </p>
     </div>
 
@@ -15,6 +15,7 @@
                 <select name="role" onchange="this.form.submit()" class="input w-auto py-2 text-sm">
                     <option value="">Tous les rôles</option>
                     <option value="user" @selected(request('role') === 'user')>Point de vente</option>
+                    <option value="pos_manager" @selected(request('role') === 'pos_manager')>Gérant point de vente</option>
                     <option value="treasurer" @selected(request('role') === 'treasurer')>Trésorière</option>
                     <option value="agent" @selected(request('role') === 'agent')>Agent</option>
                 </select>
@@ -67,7 +68,7 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="badge {{ $target->isAgent() ? 'bg-violet-100 text-violet-700' : ($target->isTreasurer() ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-100 text-brand-700') }}">
+                                            <span class="badge {{ $target->isAgent() ? 'bg-violet-100 text-violet-700' : ($target->isTreasurer() ? 'bg-emerald-100 text-emerald-700' : ($target->isPosManager() ? 'bg-sky-100 text-sky-700' : 'bg-brand-100 text-brand-700')) }}">
                                                 {{ $target->role_label }}
                                             </span>
                                         </td>
@@ -78,7 +79,7 @@
                                         </td>
                                         <td class="text-right">
                                             <div class="flex justify-end gap-1.5">
-                                                @unless ($target->isTreasurer())
+                                                @unless ($target->isTreasurer() || $target->isPosManager())
                                                     <form method="POST" action="{{ route('organizer.users.toggle-agent', $target) }}">
                                                         @csrf
                                                         <button class="btn-ghost btn-sm" title="{{ $target->isAgent() ? 'Retirer le rôle agent' : 'Nommer agent' }}">
@@ -122,7 +123,8 @@
                 <div>
                     <h2 class="font-bold text-ink-950">Créer un compte</h2>
                     <p class="mt-1 text-xs text-ink-500">
-                        Point de vente : vend du stock. Trésorière : effectue vos retraits avec votre code de retrait.
+                        Point de vente : vend du stock. Gérant : supervise les points de vente avec ses statistiques.
+                        Trésorière : effectue vos retraits avec votre code de retrait.
                     </p>
                 </div>
 
@@ -132,6 +134,7 @@
                         <select id="account_type" name="account_type" x-model="type" required
                                 class="input @error('account_type') input-error @enderror">
                             <option value="point_of_sale" @selected(old('account_type', 'point_of_sale') === 'point_of_sale')">Point de vente</option>
+                            <option value="pos_manager" @selected(old('account_type') === 'pos_manager')">Gérant point de vente</option>
                             <option value="treasurer" @selected(old('account_type') === 'treasurer')">Trésorière</option>
                         </select>
                         @error('account_type')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
@@ -147,12 +150,6 @@
                         <label for="last_name" class="label">Nom</label>
                         <input id="last_name" name="last_name" value="{{ old('last_name') }}" required class="input @error('last_name') input-error @enderror">
                         @error('last_name')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label for="u_username" class="label">Nom d'utilisateur</label>
-                        <input id="u_username" name="username" value="{{ old('username') }}" required class="input @error('username') input-error @enderror">
-                        @error('username')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>

@@ -71,6 +71,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function posManager(?User $organizer = null): static
+    {
+        return $this->state(fn () => [
+            'role' => User::ROLE_POS_MANAGER,
+            'organizer_id' => $organizer?->id,
+        ]);
+    }
+
     public function treasurer(?User $organizer = null): static
     {
         return $this->state(fn () => [

@@ -87,6 +87,10 @@
                         <a href="{{ route('organizer.dashboard') }}" class="btn btn-sm hidden sm:inline-flex {{ $darkHeader ? 'bg-orange-400 text-ink-950 shadow-lg shadow-orange-400/25 hover:bg-orange-300' : 'btn-primary' }}">
                             @icon('chart-bar', 'w-4 h-4') Tableau de bord
                         </a>
+                    @elseif ($user->isPosManager())
+                        <a href="{{ route('organizer.posmanager.dashboard') }}" class="btn btn-sm hidden sm:inline-flex {{ $darkHeader ? 'bg-orange-400 text-ink-950 shadow-lg shadow-orange-400/25 hover:bg-orange-300' : 'btn-primary' }}">
+                            @icon('chart-bar', 'w-4 h-4') Tableau de bord
+                        </a>
                     @endif
 
                     <div class="relative" x-data="{ open: false }">
@@ -123,6 +127,14 @@
                                 @if ($user->isTreasurer())
                                     <a href="{{ route('treasurer.payouts.index') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 {{ $darkHeader ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-ink-700 hover:bg-ink-50' }}">
                                         @icon('wallet', 'w-4 h-4') Espace trésorière
+                                    </a>
+                                @endif
+                                @if ($user->isPosManager())
+                                    <a href="{{ route('organizer.posmanager.dashboard') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 {{ $darkHeader ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-ink-700 hover:bg-ink-50' }}">
+                                        @icon('chart-bar', 'w-4 h-4') Tableau de bord gérant
+                                    </a>
+                                    <a href="{{ route('organizer.pos.index') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 {{ $darkHeader ? 'text-white/80 hover:bg-white/10 hover:text-white' : 'text-ink-700 hover:bg-ink-50' }}">
+                                        @icon('store', 'w-4 h-4') Points de vente
                                     </a>
                                 @endif
                                 @if ($user->isOrganizer() || $user->isAdmin())

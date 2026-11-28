@@ -150,15 +150,20 @@
                 ])
             @else
                 <div class="overflow-x-auto">
-                    <table class="table table-dark">
+                    {{-- Mobile : largeur libre + cellules resserrées + seules les
+                         colonnes Date / Type / Quantité / Total sont affichées. --}}
+                    <table class="table table-dark min-w-0 sm:min-w-[42rem] max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
                         <thead>
                             <tr>
                                 <th>Date</th>
-                                <th>Événement / Type</th>
-                                <th>Acheteur</th>
+                                <th>
+                                    <span class="sm:hidden">Type</span>
+                                    <span class="hidden sm:inline">Événement / Type</span>
+                                </th>
+                                <th class="hidden sm:table-cell">Acheteur</th>
                                 <th class="text-right">Quantité</th>
                                 <th class="text-right">Total</th>
-                                <th>Note</th>
+                                <th class="hidden sm:table-cell">Note</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -166,10 +171,12 @@
                                 <tr>
                                     <td class="whitespace-nowrap text-xs text-white/60">{{ $sale->created_at->translatedFormat('d/m/Y H:i') }}</td>
                                     <td>
-                                        <p class="max-w-[14rem] truncate text-sm text-white">{{ $sale->ticketType?->event?->title }}</p>
+                                        {{-- Sur mobile : le titre de l'événement est masqué,
+                                             seul le type de billet reste (en-tête « Type »). --}}
+                                        <p class="hidden max-w-[14rem] truncate text-sm text-white sm:block">{{ $sale->ticketType?->event?->title }}</p>
                                         <p class="text-xs text-white/50">{{ $sale->ticketType?->name }}</p>
                                     </td>
-                                    <td>
+                                    <td class="hidden sm:table-cell">
                                         <p class="text-sm font-medium text-white">{{ $sale->buyer_name }}</p>
                                         @if ($sale->buyer_phone)
                                             <p class="text-xs text-white/50">{{ $sale->buyer_phone }}</p>
@@ -177,7 +184,7 @@
                                     </td>
                                     <td class="text-right font-semibold text-white">{{ $sale->quantity }}</td>
                                     <td class="text-right font-semibold text-white">{{ money($sale->total_amount) }}</td>
-                                    <td class="max-w-[10rem] truncate text-xs text-white/50">{{ $sale->note ?? '—' }}</td>
+                                    <td class="hidden max-w-[10rem] truncate text-xs text-white/50 sm:table-cell">{{ $sale->note ?? '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

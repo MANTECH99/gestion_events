@@ -1,6 +1,29 @@
 @extends('layouts.app')
 
 @section('sidebar')
+    @if (auth()->user()?->isPosManager())
+        {{-- Gérant point de vente : accès réduit — son tableau de bord et la
+             liste des points de vente de son organisateur. --}}
+        @include('partials.sidebar', [
+            'title' => 'Espace gérant',
+            'subtitle' => 'Points de vente',
+            'icon' => 'store',
+            'sections' => [
+                [
+                    'title' => 'Pilotage',
+                    'items' => [
+                        ['label' => 'Tableau de bord', 'route' => 'organizer.posmanager.dashboard', 'icon' => 'chart-bar'],
+                    ],
+                ],
+                [
+                    'title' => 'Ventes',
+                    'items' => [
+                        ['label' => 'Point de vente', 'route' => 'organizer.pos.index', 'icon' => 'store', 'pattern' => 'organizer.pos.*'],
+                    ],
+                ],
+            ],
+        ])
+    @else
     @include('partials.sidebar', [
         'title' => 'Espace organisateur',
         'subtitle' => 'Événements, ventes et agents',
@@ -42,4 +65,5 @@
         ],
         'cta' => ['label' => 'Nouvel événement', 'route' => 'organizer.events.create'],
     ])
+    @endif
 @endsection

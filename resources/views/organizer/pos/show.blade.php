@@ -60,13 +60,15 @@
             ])
         @else
             <div class="overflow-x-auto">
-                <table class="table">
+                {{-- Mobile : largeur libre + cellules resserrées pour que les
+                     4 colonnes restantes tiennent sans défilement horizontal. --}}
+                <table class="table min-w-0 sm:min-w-[42rem] max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
                     <thead>
                         <tr>
                             <th>Date</th>
-                            <th>Événement</th>
+                            <th class="hidden sm:table-cell">Événement</th>
                             <th>Type</th>
-                            <th>Client</th>
+                            <th class="hidden sm:table-cell">Client</th>
                             <th class="text-right">Qté</th>
                             <th class="text-right">Total</th>
                         </tr>
@@ -75,13 +77,13 @@
                         @foreach ($sales as $sale)
                             <tr>
                                 <td class="whitespace-nowrap text-xs text-ink-600">{{ event_date_fr($sale->created_at, 'd M Y') }}</td>
-                                <td>
+                                <td class="hidden sm:table-cell">
                                     <p class="max-w-[14rem] truncate text-sm text-ink-800">{{ $sale->ticketType?->event?->title ?? '—' }}</p>
                                 </td>
                                 <td>
                                     <p class="text-sm text-ink-700">{{ $sale->ticketType?->name ?? '—' }}</p>
                                 </td>
-                                <td>
+                                <td class="hidden sm:table-cell">
                                     <p class="text-sm font-medium text-ink-900">{{ $sale->buyer_name }}</p>
                                     @if ($sale->buyer_phone)
                                         <p class="text-xs text-ink-500">{{ $sale->buyer_phone }}</p>

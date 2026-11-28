@@ -19,6 +19,7 @@ use App\Http\Controllers\Organizer\EventController as OrganizerEvent;
 use App\Http\Controllers\Organizer\PaymentSessionController as OrganizerPaymentSession;
 use App\Http\Controllers\Organizer\PayoutController as OrganizerPayout;
 use App\Http\Controllers\Organizer\PointOfSaleController as OrganizerPointOfSale;
+use App\Http\Controllers\Organizer\PosManagerDashboardController as PosManagerDashboard;
 use App\Http\Controllers\Organizer\ReportController as OrganizerReport;
 use App\Http\Controllers\Organizer\ReservationController as OrganizerReservation;
 use App\Http\Controllers\Organizer\ReviewController as OrganizerReview;
@@ -185,9 +186,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/stocks/{allocation}', [OrganizerStock::class, 'update'])->name('stocks.update');
         Route::delete('/stocks/{allocation}', [OrganizerStock::class, 'destroy'])->name('stocks.destroy');
 
-        Route::get('/points-de-vente', [OrganizerPointOfSale::class, 'index'])->name('pos.index');
-        Route::get('/points-de-vente/{pointOfSale}', [OrganizerPointOfSale::class, 'show'])->name('pos.show');
-
         /* Points de vente en ligne des artistes : lien partageable traçable
            vers la page d'un événement, avec quota de billets assignés. */
         Route::get('/points-de-vente-artistes', [OrganizerArtistPos::class, 'index'])->name('artist-pos.index');
@@ -204,6 +202,14 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/sessions-de-paiement', [OrganizerPaymentSession::class, 'index'])->name('payment-sessions.index');
         Route::post('/sessions-de-paiement/{payment}/sync', [OrganizerPaymentSession::class, 'sync'])->name('payment-sessions.sync');
+    });
+
+    /* ---- Gérant point de vente : son tableau de bord + liste des points
+           de vente (partagée avec l'organisateur et l'admin) ---- */
+    Route::prefix('organisateur')->name('organizer.')->middleware('role:organizer,admin,pos_manager')->group(function () {
+        Route::get('/gerant-point-de-vente', [PosManagerDashboard::class, 'index'])->name('posmanager.dashboard');
+        Route::get('/points-de-vente', [OrganizerPointOfSale::class, 'index'])->name('pos.index');
+        Route::get('/points-de-vente/{pointOfSale}', [OrganizerPointOfSale::class, 'show'])->name('pos.show');
     });
 
     /* ---- Espace point de vente ---- */
