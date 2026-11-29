@@ -23,7 +23,16 @@
         </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    {{-- sm:grid-cols-2 xl:grid-cols-4 : 4 cartes (Stock restant en tête,
+         comme sur l'espace /point-de-vente). --}}
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        @include('partials.stat', [
+            'label' => 'Stock restant',
+            'value' => number_format($stats['stock'], 0, ',', ' '),
+            'icon' => 'coins',
+            'tone' => 'brand',
+            'hint' => 'sur '.$stats['allocated'].' attribué(s)',
+        ])
         @include('partials.stat', [
             'label' => 'Billets vendus',
             'value' => number_format($stats['tickets'], 0, ',', ' '),

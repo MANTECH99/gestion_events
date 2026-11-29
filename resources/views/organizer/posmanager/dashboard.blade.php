@@ -66,8 +66,11 @@
         @else
             <div class="grid gap-4 lg:grid-cols-2">
                 @foreach ($pointsOfSale as $pos)
+                    {{-- min-w-0 : carte de grille, comme sur la liste des
+                         points de vente — sans cela elle ne peut pas se
+                         rétrécir et la page défilait à droite sur mobile. --}}
                     <a href="{{ route('organizer.pos.show', $pos) }}"
-                       class="card group p-5 transition hover:border-brand-300 hover:shadow-md">
+                       class="card group min-w-0 p-5 transition hover:border-brand-300 hover:shadow-md">
                         <div class="flex items-start gap-3">
                             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-100 text-sm font-bold text-brand-700">
                                 {{ $pos->initials }}

@@ -43,10 +43,16 @@ class PointOfSaleController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Stock attribué à ce point de vente (tous types de billets confondus).
+        $allocated = (int) $pointOfSale->stockAllocations()->sum('allocated');
+        $stockSold = (int) $pointOfSale->stockAllocations()->sum('sold');
+
         return view('organizer.pos.show', [
             'pointOfSale' => $pointOfSale,
             'sales' => $sales,
             'stats' => [
+                'stock' => max(0, $allocated - $stockSold),
+                'allocated' => $allocated,
                 'tickets' => (int) $pointOfSale->posSales()->sum('quantity'),
                 'revenue' => (int) $pointOfSale->posSales()->sum('total_amount'),
                 'operations' => $pointOfSale->posSales()->count(),
