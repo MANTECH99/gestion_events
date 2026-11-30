@@ -9,6 +9,8 @@ use App\Services\DexPay\DexPayWebhookVerifier;
 use App\Services\ReservationPaymentManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -163,11 +165,89 @@ class DexPayWebhookController extends Controller
         $dexpayId = $data['payout_id'] ?? $data['id'] ?? null;
         $merchantReference = $data['metadata']['merchant_reference'] ?? null;
         $remoteReference = $data['reference'] ?? null;
+        $completed = $event === 'payout.completed';
 
         // Le payout peut être identifié par son id DexPay, par notre référence
         // métier (metadata.merchant_reference) ou, à défaut, par la référence
         // DexPay. On teste les trois pour ne jamais rater la mise à jour.
-        $payout = Payout::query()
+        $payout = $this->findPayout($dexpayId, $merchantReference, $remoteReference);
+
+        if ($payout) {
+            $payout->update([
+                'dexpay_id' => $payout->dexpay_id ?: $dexpayId,
+                'status' => $completed ? 'COMPLETED' : 'FAILED',
+                'provider_tx_id' => $data['provider_tx_id'] ?? $payout->provider_tx_id,
+                'fees' => (int) ($data['fee_amount'] ?? $data['fees'] ?? $payout->fees),
+                'failure_reason' => $data['failure_reason'] ?? null,
+                'completed_at' => $completed ? now() : null,
+            ]);
+
+            $log->update(['processed' => true]);
+
+            return;
+        }
+
+        /* Ligne absente : le retrait existe chez DexPay mais l'enregistrement
+           local n'a pas eu lieu (appel interrompu avant l'insertion — incident
+           du 27/11/2026 : 100 000 F partis, historique vide). On recrée la
+           ligne depuis le webhook : sans cela la perte est silencieuse. */
+        $organizerId = (int) ($data['metadata']['organizer_id'] ?? 0);
+
+        if ($organizerId > 0 && isset($data['amount'])) {
+            // Verrou : DexPay peut livrer le même webhook plusieurs fois
+            // (2 livraisons en 1 s le 27/11) — sans verrou, chacune créerait
+            // une ligne. Le cache est en base : le verrou fonctionne.
+            $lockKey = 'dexpay-payout:'.($dexpayId ?: $merchantReference ?: $remoteReference ?: md5((string) json_encode($data)));
+            $lock = Cache::lock($lockKey, 15);
+
+            if ($lock->get()) {
+                try {
+                    // L'autre livraison a pu créer la ligne entre-temps.
+                    if (! $this->findPayout($dexpayId, $merchantReference, $remoteReference)) {
+                        Payout::create([
+                            'organizer_id' => $organizerId,
+                            'reference' => $merchantReference ?: $remoteReference,
+                            'dexpay_id' => $dexpayId,
+                            'amount' => (int) $data['amount'],
+                            'currency' => $data['currency'] ?? config('dexpay.currency', 'XOF'),
+                            'fees' => (int) ($data['fee_amount'] ?? $data['fees'] ?? 0),
+                            'destination_phone' => (string) ($data['destination_phone'] ?? ''),
+                            'recipient_name' => $data['recipient_name'] ?? null,
+                            'operator' => (string) ($data['operator'] ?? ''),
+                            'country_iso' => $data['countryISO'] ?? config('dexpay.country_iso', 'SN'),
+                            'status' => $completed ? 'COMPLETED' : 'FAILED',
+                            'provider_tx_id' => $data['provider_tx_id'] ?? null,
+                            'failure_reason' => $data['failure_reason'] ?? null,
+                            'completed_at' => $completed
+                                ? (isset($data['completed_at']) ? Carbon::parse($data['completed_at']) : now())
+                                : null,
+                        ]);
+                    }
+                } finally {
+                    $lock->release();
+                }
+            }
+        }
+
+        $log->update(['processed' => true]);
+    }
+
+    /**
+     * Retrouve un payout par id DexPay, référence métier ou référence DexPay.
+     * Retourne null si aucune des trois clés n'est fournie (sinon la
+     * condition vide matcherait n'importe quelle ligne).
+     */
+    private function findPayout(mixed $dexpayId, mixed $merchantReference, mixed $remoteReference): ?Payout
+    {
+        $dexpayId = $dexpayId ?: null;
+        $merchantReference = $merchantReference ?: null;
+        $remoteReference = $remoteReference ?: null;
+
+        if (! $dexpayId && ! $merchantReference && ! $remoteReference) {
+            return null;
+        }
+
+        return Payout::query()
             ->where(function ($query) use ($dexpayId, $merchantReference, $remoteReference) {
                 if ($dexpayId) {
                     $query->orWhere('dexpay_id', $dexpayId);
@@ -180,19 +260,6 @@ class DexPayWebhookController extends Controller
                 }
             })
             ->first();
-
-        if ($payout) {
-            $payout->update([
-                'dexpay_id' => $payout->dexpay_id ?: $dexpayId,
-                'status' => $event === 'payout.completed' ? 'COMPLETED' : 'FAILED',
-                'provider_tx_id' => $data['provider_tx_id'] ?? $payout->provider_tx_id,
-                'fees' => (int) ($data['fee_amount'] ?? $data['fees'] ?? $payout->fees),
-                'failure_reason' => $data['failure_reason'] ?? null,
-                'completed_at' => $event === 'payout.completed' ? now() : null,
-            ]);
-        }
-
-        $log->update(['processed' => true]);
     }
 
     /** Retrouve la réservation via la référence métier ou les métadonnées. */

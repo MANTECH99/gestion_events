@@ -30,14 +30,17 @@ class PayoutController extends Controller
             ->latest()
             ->paginate(15);
 
-        $summaryRows = Payout::query()
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('organizer_id', $user->organizerScopeId()))
-            ->get(['amount', 'fees']);
+        $base = Payout::query()
+            ->when(! $user->isAdmin(), fn ($q) => $q->where('organizer_id', $user->organizerScopeId()));
+
+        // Montants : uniquement les retraits réellement partis — une
+        // tentative refusée (Échec) n'est pas de l'argent envoyé.
+        $sent = (clone $base)->whereNotIn('status', ['FAILED', 'CANCELLED']);
 
         $summary = [
-            'count' => $summaryRows->count(),
-            'total_amount' => (int) $summaryRows->sum('amount'),
-            'total_fees' => (int) $summaryRows->sum('fees'),
+            'count' => (clone $base)->count(),
+            'total_amount' => (int) $sent->sum('amount'),
+            'total_fees' => (int) $sent->sum('fees'),
         ];
 
         // Revenus de l'organisateur = total des ventes payées de ses événements
@@ -142,6 +145,25 @@ class PayoutController extends Controller
 
         $reference = 'PO-BEX-'.strtoupper(Str::random(10));
 
+        /* La ligne est créée AVANT l'appel DexPay : si l'application est
+           coupée pendant ou juste après l'appel (timeout, erreur fatale),
+           la trace du retrait existe déjà — le webhook payout.completed
+           ou une synchronisation viendra la finaliser.
+           (Incident du 27/11/2026 : 100 000 F envoyés par DexPay mais jamais
+           enregistrés localement, car l'insertion n'avait pas eu lieu.) */
+        $payout = Payout::create([
+            'organizer_id' => $user->organizerScopeId(),
+            'reference' => $reference,
+            'amount' => (int) $data['amount'],
+            'currency' => config('dexpay.currency', 'XOF'),
+            'fees' => 0,
+            'destination_phone' => $phone,
+            'recipient_name' => $data['recipient_name'] ?? null,
+            'operator' => $data['operator'],
+            'country_iso' => config('dexpay.country_iso', 'SN'),
+            'status' => 'PENDING',
+        ]);
+
         try {
             $remote = $this->account->createPayout(
                 amount: (int) $data['amount'],
@@ -152,20 +174,21 @@ class PayoutController extends Controller
                 metadata: ['organizer_id' => (string) $user->organizerScopeId(), 'merchant_reference' => $reference],
             );
         } catch (DexPayException $e) {
+            /* DexPay a refusé : on garde la trace de la tentative (statut
+               Échec + motif) plutôt que de la supprimer. Si l'argent est
+               parti malgré la réponse en erreur, le webhook repassera la
+               ligne en « Effectué » dans la seconde. */
+            $payout->update([
+                'status' => 'FAILED',
+                'failure_reason' => $e->getMessage(),
+            ]);
+
             return back()->withInput()->with('error', 'Retrait refusé : '.$e->getMessage());
         }
 
-        Payout::create([
-            'organizer_id' => $user->organizerScopeId(),
-            'reference' => $reference,
+        $payout->update([
             'dexpay_id' => $remote['id'] ?? null,
-            'amount' => (int) $data['amount'],
-            'currency' => config('dexpay.currency', 'XOF'),
             'fees' => (int) ($remote['fees'] ?? $remote['fee_amount'] ?? 0),
-            'destination_phone' => $phone,
-            'recipient_name' => $data['recipient_name'] ?? null,
-            'operator' => $data['operator'],
-            'country_iso' => config('dexpay.country_iso', 'SN'),
             'status' => $remote['status'] ?? 'PENDING',
             'provider_name' => $remote['provider_name'] ?? null,
             'provider_tx_id' => $remote['provider_tx_id'] ?? null,
